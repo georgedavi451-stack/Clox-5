@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#10141d">
+<title>CLOX Studio 1.0</title>
+<style>
+:root{color-scheme:dark;--bg:#0c1018;--panel:#151c28;--panel2:#1b2533;--line:#293548;--text:#eef4ff;--muted:#9eacc0;--accent:#54d6c8;--blue:#6c9cff;--danger:#ff7272}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px system-ui,Arial;overflow:hidden}
+button,input,select{font:inherit}button{border:1px solid var(--line);background:#202b3b;color:var(--text);padding:9px 11px;border-radius:9px;cursor:pointer}button:active{transform:scale(.98)}button.primary{background:#167f78;border-color:#239e95}button:disabled{opacity:.4}
+.top{height:54px;display:flex;align-items:center;gap:12px;padding:0 14px;background:#111824;border-bottom:1px solid var(--line)}
+.logo{font-weight:900;letter-spacing:1px;color:var(--accent);font-size:18px}.version{color:var(--muted);font-size:11px}.status{margin-left:auto;color:var(--muted);font-size:12px}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#e2a34a;margin-right:6px}.dot.ok{background:#43d49d}
+.app{height:calc(100dvh - 54px);display:grid;grid-template-columns:230px minmax(0,1fr) 260px;grid-template-rows:minmax(0,1fr) 125px}
+.panel{background:var(--panel);min-height:0;overflow:auto;border-right:1px solid var(--line)}.right{border-right:0;border-left:1px solid var(--line)}
+.section{padding:13px;border-bottom:1px solid var(--line)}.section h3{font-size:11px;letter-spacing:1px;color:var(--muted);margin:0 0 10px;text-transform:uppercase}
+.row{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:8px}.row>*{flex:1;min-width:0}
+input,select{width:100%;background:#0e1520;border:1px solid var(--line);border-radius:8px;color:var(--text);padding:8px;min-width:0}
+label{display:block;color:var(--muted);font-size:11px;margin:8px 0 4px}
+#hierarchy{display:flex;flex-direction:column;gap:4px}.object{width:100%;text-align:left;background:transparent;border-color:transparent;padding:7px 8px}.object.active{background:#203849;border-color:#286e77;color:#9df4e9}
+.viewport{position:relative;min-width:0;min-height:0;background:#0a0f17;overflow:hidden}#view{width:100%;height:100%;display:block;touch-action:none}
+.hint{position:absolute;left:12px;top:12px;background:#101824cc;border:1px solid #35465a;padding:8px 10px;border-radius:8px;color:#c7d5e8;font-size:11px;pointer-events:none}
+.bottom{grid-column:1/4;background:#111824;border-top:1px solid var(--line);padding:10px 14px;display:flex;gap:10px;align-items:flex-start;overflow:auto}
+.log{font:11px ui-monospace,monospace;color:#a8b8cb;white-space:pre-wrap;min-width:180px;flex:1}
+.propgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.propgrid input{padding:7px}
+.small{font-size:11px;color:var(--muted)}.wide{width:100%}.file{display:none}.danger{color:#ff9b9b}
+@media(max-width:850px){.app{grid-template-columns:145px minmax(0,1fr);grid-template-rows:minmax(0,1fr) 190px 105px}.right{grid-column:1/3;grid-row:2;border-left:0;border-top:1px solid var(--line);display:grid;grid-template-columns:1fr 1fr;overflow:auto}.right .section{border-right:1px solid var(--line)}.bottom{grid-column:1/3;grid-row:3}.panel.left{grid-row:1}.viewport{grid-column:2;grid-row:1}.top{gap:7px;padding:0 9px}.logo{font-size:15px}.top button{padding:7px;font-size:11px}}
+@media(max-width:520px){.app{grid-template-columns:112px minmax(0,1fr);grid-template-rows:minmax(0,1fr) 205px 105px}.section{padding:8px}.section h3{font-size:10px}.row{gap:4px}.row button{padding:7px 5px;font-size:11px}.object{font-size:11px;padding:6px 3px}.right{grid-template-columns:1fr 1fr}.hint{font-size:9px;max-width:80%}.status{font-size:10px}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="logo">CLOX</div><div><b>STUDIO</b><div class="version">EDITOR 3D · 1.0</div></div>
+  <button id="newProject">Novo</button><button id="saveProject" class="primary">Salvar</button><button id="exportProject">Exportar</button>
+  <div class="status"><span id="statusDot" class="dot"></span><span id="coreStatus">Conectando ao Core...</span></div>
+</header>
+<main class="app">
+  <aside class="panel left">
+    <section class="section">
+      <h3>Adicionar objeto</h3>
+      <div class="row"><button id="addCube">＋ Cubo</button><button id="addSphere">＋ Esfera</button></div>
+      <div class="row"><button id="addCylinder">＋ Cilindro</button><button id="addPlane">＋ Plano</button></div>
+      <label>Importar modelo 3D</label><button id="importModel" class="wide">Importar GLB / GLTF</button>
+      <input id="modelFile" class="file" type="file" accept=".glb,.gltf,model/gltf-binary,model/gltf+json">
+    </section>
+    <section class="section">
+      <h3>Hierarquia</h3><div id="hierarchy"></div>
+    </section>
+    <section class="section">
+      <h3>Projeto</h3><label for="projectName">Nome do projeto</label><input id="projectName" value="Meu jogo CLOX">
+      <div class="small" style="margin-top:8px">O salvamento automático fica neste navegador.</div>
+    </section>
+  </aside>
+  <section class="viewport">
+    <canvas id="view"></canvas>
+    <div class="hint">Arraste para girar a câmera · pinça/roda para zoom · toque em um objeto para selecionar</div>
+  </section>
+  <aside class="panel right">
+    <section class="section">
+      <h3>Propriedades</h3>
+      <div id="noSelection" class="small">Selecione um objeto na cena ou na hierarquia.</div>
+      <div id="properties" hidden>
+        <label>Nome</label><input id="objName">
+        <label>Cor</label><input id="objColor" type="color" value="#54d6c8">
+        <label>Posição (X / Y / Z)</label><div class="propgrid"><input id="px" type="number" step=".1"><input id="py" type="number" step=".1"><input id="pz" type="number" step=".1"></div>
+        <label>Rotação (X / Y / Z)</label><div class="propgrid"><input id="rx" type="number" step="5"><input id="ry" type="number" step="5"><input id="rz" type="number" step="5"></div>
+        <label>Escala (X / Y / Z)</label><div class="propgrid"><input id="sx" type="number" step=".1" min=".05"><input id="sy" type="number" step=".1" min=".05"><input id="sz" type="number" step=".1" min=".05"></div>
+        <div class="row" style="margin-top:10px"><button id="applyTransform" class="primary">Aplicar</button><button id="deleteObject" class="danger">Excluir</button></div>
+      </div>
+    </section>
+    <section class="section">
+      <h3>Multiplayer Core</h3>
+      <div class="small" id="roomInfo">Consultando salas...</div>
+      <label>Nome da sala</label><input id="roomTitle" value="Sala de teste CLOX">
+      <div class="row" style="margin-top:8px"><button id="createRoom" class="wide">Criar sala</button><button id="refreshRooms">Atualizar</button></div>
+      <div id="roomResult" class="small"></div>
+    </section>
+  </aside>
+  <footer class="bottom">
+    <div class="log" id="log">CLOX Studio iniciado. Carregando motor 3D...</div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;align-content:flex-start">
+      <button id="importProject">Importar projeto JSON</button><input id="projectFile" class="file" type="file" accept=".json,application/json">
+      <button id="exportGLB">Exportar cena GLB</button>
+      <button id="resetCamera">Centralizar câmera</button>
+    </div>
+  </footer>
+</main>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+
+const $ = id => document.getElementById(id);
+const log = (message) => { $('log').textContent = `${new Date().toLocaleTimeString()} · ${message}\n` + $('log').textContent.slice(0,1300); };
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#0a0f17');
+scene.add(new THREE.HemisphereLight(0xffffff,0x536078,2));
+const keyLight = new THREE.DirectionalLight(0xffffff,2.1); keyLight.position.set(5,9,6); scene.add(keyLight);
+const grid = new THREE.GridHelper(40,40,0x496176,0x263647); scene.add(grid);
+const camera = new THREE.PerspectiveCamera(55,1,.1,1000); camera.position.set(8,7,10);
+const renderer = new THREE.WebGLRenderer({canvas:$('view'),antialias:true,alpha:false});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2)); renderer.shadowMap.enabled=true;
+const controls = new OrbitControls(camera,renderer.domElement); controls.enableDamping=true; controls.target.set(0,1,0);
+const raycaster = new THREE.Raycaster(); const pointer = new THREE.Vector2();
+const objects = []; let selected = null; let serial = 1;
+const materials = new Set();
+
+function resize(){const c=$('view');const w=c.clientWidth,h=c.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
+new ResizeObserver(resize).observe($('view')); resize();
+function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera);} animate();
+
+function addPrimitive(type){
+ let geometry, name;
+ if(type==='cube'){geometry=new THREE.BoxGeometry(1,1,1);name='Cubo';}
+ if(type==='sphere'){geometry=new THREE.SphereGeometry(.65,24,16);name='Esfera';}
+ if(type==='cylinder'){geometry=new THREE.CylinderGeometry(.55,.55,1.2,24);name='Cilindro';}
+ if(type==='plane'){geometry=new THREE.PlaneGeometry(8,8);name='Plano';}
+ const material=new THREE.MeshStandardMaterial({color:type==='plane'?'#62748b':'#54d6c8',roughness:.72});
+ const mesh=new THREE.Mesh(geometry,material);mesh.name=`${name} ${serial++}`;
+ if(type==='plane'){mesh.rotation.x=-Math.PI/2;mesh.position.y=-.02;mesh.material.side=THREE.DoubleSide;}
+ else mesh.position.y=.6;
+ mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData.primitive=type;scene.add(mesh);objects.push(mesh);select(mesh);renderHierarchy();log(`${mesh.name} adicionado.`);
+}
+function selectableRoots(){return objects.filter(o=>o.parent===scene);}
+function select(obj){
+ selected=obj; $('noSelection').hidden=!!obj;$('properties').hidden=!obj;
+ if(obj){$('objName').value=obj.name||'Objeto';$('objColor').value='#'+(obj.material?.color?.getHexString?.()||'54d6c8');
+  ['x','y','z'].forEach((a,i)=>{$('p'+a).value=obj.position.getComponent(i).toFixed(2);$('r'+a).value=THREE.MathUtils.radToDeg(obj.rotation.getComponent(i)).toFixed(1);$('s'+a).value=obj.scale.getComponent(i).toFixed(2);});
+ }
+ renderHierarchy();
+}
+function renderHierarchy(){
+ const root=$('hierarchy');root.replaceChildren();
+ if(!objects.length){const empty=document.createElement('div');empty.className='small';empty.textContent='A cena está vazia.';root.append(empty);return;}
+ objects.forEach(obj=>{const b=document.createElement('button');b.className='object'+(obj===selected?' active':'');b.textContent='◇ '+(obj.name||'Objeto');b.onclick=()=>select(obj);root.append(b);});
+}
+function updateMaterialColor(obj,color){
+ obj.traverse(child=>{if(child.isMesh&&child.material?.color){child.material.color.set(color);child.material.needsUpdate=true;}});
+}
+function serializeObject(obj){
+ const p=obj.position,r=obj.rotation,s=obj.scale;
+ let color='#54d6c8';obj.traverse(c=>{if(c.isMesh&&c.material?.color){color='#'+c.material.color.getHexString();return;}});
+ return {name:obj.name,type:obj.userData.primitive||'model',position:[p.x,p.y,p.z],rotation:[r.x,r.y,r.z],scale:[s.x,s.y,s.z],color};
+}
+function saveData(){return {format:'clox-studio-project',version:1,name:$('projectName').value||'Meu jogo CLOX',savedAt:new Date().toISOString(),objects:objects.filter(o=>o.parent===scene&&o.userData.primitive).map(serializeObject)};}
+function download(data,filename,mime='application/json'){
+ const blob=new Blob([data],{type:mime});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+function loadProject(data){
+ if(data?.format!=='clox-studio-project'||data.version!==1||!Array.isArray(data.objects))throw new Error('Arquivo não é um projeto CLOX Studio compatível.');
+ objects.slice().forEach(o=>{scene.remove(o);disposeObject(o);});objects.length=0;selected=null;
+ $('projectName').value=String(data.name||'Projeto importado').slice(0,80);
+ for(const item of data.objects){
+  let geometry;
+  if(item.type==='cube')geometry=new THREE.BoxGeometry(1,1,1);
+  else if(item.type==='sphere')geometry=new THREE.SphereGeometry(.65,24,16);
+  else if(item.type==='cylinder')geometry=new THREE.CylinderGeometry(.55,.55,1.2,24);
+  else if(item.type==='plane')geometry=new THREE.PlaneGeometry(8,8);
+  else continue;
+  const mat=new THREE.MeshStandardMaterial({color:item.color||'#54d6c8',roughness:.72,side:item.type==='plane'?THREE.DoubleSide:THREE.FrontSide});
+  const mesh=new THREE.Mesh(geometry,mat);mesh.name=String(item.name||'Objeto').slice(0,80);
+  mesh.position.fromArray(item.position||[0,0,0]);mesh.rotation.fromArray(item.rotation||[0,0,0]);mesh.scale.fromArray(item.scale||[1,1,1]);
+  if(item.type==='plane'&&Math.abs(mesh.rotation.x)<.001)mesh.rotation.x=-Math.PI/2;
+  mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData.primitive=item.type;scene.add(mesh);objects.push(mesh);
+ }
+ renderHierarchy();select(objects[0]||null);log('Projeto carregado.');
+}
+function disposeObject(obj){obj.traverse(c=>{if(c.geometry)c.geometry.dispose();if(c.material){if(Array.isArray(c.material))c.material.forEach(m=>m.dispose());else c.material.dispose();}});}
+function onPointerDown(event){
+ const rect=renderer.domElement.getBoundingClientRect();pointer.x=((event.clientX-rect.left)/rect.width)*2-1;pointer.y=-((event.clientY-rect.top)/rect.height)*2+1;
+ raycaster.setFromCamera(pointer,camera);const hits=raycaster.intersectObjects(objects,true);
+ if(hits.length){let root=hits[0].object;while(root.parent&&root.parent!==scene)root=root.parent;if(objects.includes(root))select(root);}
+}
+renderer.domElement.addEventListener('pointerdown',onPointerDown);
+$('addCube').onclick=()=>addPrimitive('cube');$('addSphere').onclick=()=>addPrimitive('sphere');$('addCylinder').onclick=()=>addPrimitive('cylinder');$('addPlane').onclick=()=>addPrimitive('plane');
+$('objName').addEventListener('change',()=>{if(selected){selected.name=$('objName').value.slice(0,80)||'Objeto';renderHierarchy();}});
+$('objColor').addEventListener('input',()=>{if(selected)updateMaterialColor(selected,$('objColor').value);});
+$('applyTransform').onclick=()=>{
+ if(!selected)return;
+ ['x','y','z'].forEach((a,i)=>{selected.position.setComponent(i,Number($('p'+a).value)||0);selected.rotation.setComponent(i,THREE.MathUtils.degToRad(Number($('r'+a).value)||0));selected.scale.setComponent(i,Math.max(.05,Number($('s'+a).value)||1));});
+ log('Transformações aplicadas.');
+};
+$('deleteObject').onclick=()=>{if(!selected)return;const name=selected.name;scene.remove(selected);objects.splice(objects.indexOf(selected),1);disposeObject(selected);select(null);log(`${name} excluído.`);};
+$('saveProject').onclick=()=>{try{localStorage.setItem('clox-studio-project',JSON.stringify(saveData()));log('Projeto salvo neste navegador.');}catch(e){log('Falha ao salvar localmente: '+e.message);}};
+$('newProject').onclick=()=>{if(!confirm('Criar projeto novo? Objetos não salvos serão removidos.'))return;objects.slice().forEach(o=>{scene.remove(o);disposeObject(o);});objects.length=0;$('projectName').value='Meu jogo CLOX';select(null);renderHierarchy();log('Novo projeto criado.');};
+$('exportProject').onclick=()=>{download(JSON.stringify(saveData(),null,2),($('projectName').value||'projeto-clox').replace(/[^a-z0-9-_]/gi,'_')+'.json');log('Projeto JSON exportado. Para incluir modelos GLB importados, use Exportar cena GLB.');};
+$('importProject').onclick=()=>$('projectFile').click();
+$('projectFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{loadProject(JSON.parse(await f.text()));}catch(err){alert(err.message);}e.target.value='';};
+$('importModel').onclick=()=>$('modelFile').click();
+$('modelFile').onchange=async e=>{
+ const f=e.target.files[0];if(!f)return;
+ try{const loader=new GLTFLoader();const url=URL.createObjectURL(f);const gltf=await loader.loadAsync(url);URL.revokeObjectURL(url);const model=gltf.scene;model.name=f.name.replace(/\.(glb|gltf)$/i,'');model.traverse(c=>{if(c.isMesh){c.castShadow=true;c.receiveShadow=true;}});scene.add(model);objects.push(model);select(model);log('Modelo 3D importado: '+f.name);}
+ catch(err){log('Erro ao importar modelo: '+err.message);alert('Não foi possível importar esse modelo. Para GLTF, mantenha os arquivos externos junto; GLB é recomendado.');}
+ e.target.value='';
+};
+$('exportGLB').onclick=()=>{
+ const exporter=new GLTFExporter();const exportScene=new THREE.Scene();exportScene.background=new THREE.Color('#0a0f17');
+ objects.forEach(o=>exportScene.add(o.clone(true)));
+ exporter.parse(exportScene,result=>{const blob=new Blob([result],{type:'model/gltf-binary'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='clox-scene.glb';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);log('Cena exportada em GLB.');},err=>{log('Falha ao exportar GLB: '+err.message);},{binary:true,onlyVisible:true});
+};
+$('resetCamera').onclick=()=>{camera.position.set(8,7,10);controls.target.set(0,1,0);controls.update();};
+async function coreRequest(path,options={}){const response=await fetch(path,{...options,headers:{'Content-Type':'application/json',...(options.headers||{})}});const data=await response.json();if(!response.ok)throw new Error(data.error||`HTTP ${response.status}`);return data;}
+async function refreshCore(){
+ try{const health=await coreRequest('/health');$('statusDot').classList.add('ok');$('coreStatus').textContent=`Core online · ${health.connectedPlayers} jogador(es)`;const data=await coreRequest('/api/rooms');$('roomInfo').textContent=data.rooms.length?data.rooms.map(r=>`${r.title} · ${r.players}/${r.capacity}`).join('\n'):'Nenhuma sala aberta.';}
+ catch(e){$('statusDot').classList.remove('ok');$('coreStatus').textContent='Core indisponível';$('roomInfo').textContent='Não foi possível consultar as salas: '+e.message;}
+}
+$('refreshRooms').onclick=refreshCore;
+$('createRoom').onclick=async()=>{const title=$('roomTitle').value.trim()||'Sala de teste CLOX';try{const result=await coreRequest('/api/rooms',{method:'POST',body:JSON.stringify({title,gameId:'clox-studio-project',capacity:8})});$('roomResult').textContent=`Sala criada: ${result.room.id} · caminho WebSocket: ${result.websocketPath}`;log('Sala multiplayer criada no CLOX Core.');refreshCore();}catch(e){$('roomResult').textContent='Erro: '+e.message;}};
+try{const saved=localStorage.getItem('clox-studio-project');if(saved)loadProject(JSON.parse(saved));else{addPrimitive('plane');addPrimitive('cube');}}
+catch(e){log('Não foi possível restaurar projeto: '+e.message);}
+refreshCore();setInterval(refreshCore,15000);
+</script>
+</body>
+</html>
